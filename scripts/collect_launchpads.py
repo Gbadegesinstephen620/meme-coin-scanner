@@ -93,15 +93,6 @@ def collect_fourmeme():
     n = add_many(items, "fourmeme", "bsc", "four.meme")
     status["fourmeme"] = {"ok": True, "count": n, "provider": "Four.meme public API"}
 
-def collect_raydium():
-    # Public LaunchLab Mint API; if its response schema changes, the source is marked failed.
-    data = get_json("https://launch-mint-v1.raydium.io/main/get/list",
-                    {"sort":"createdAt", "size":50, "page":1})
-    payload = data.get("data", {})
-    items = payload if isinstance(payload, list) else first(payload, "rows", "list", "items") or []
-    n = add_many(items, "raydium_launchlab", "solana", "Raydium LaunchLab API",
-                 address_keys=("mint","address","tokenAddress"))
-    status["raydium_launchlab"] = {"ok": True, "count": n, "provider": "Raydium LaunchLab Mint API"}
 
 def collect_solana_stream():
     """Collect free keyless launch events from Shrine's documented stream."""
