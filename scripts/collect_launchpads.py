@@ -104,32 +104,55 @@ def collect_raydium():
     status["raydium_launchlab"] = {"ok": True, "count": n, "provider": "Raydium LaunchLab Mint API"}
 
 def collect_solana_stream():
-    # The free Shrine stream publishes on-chain create events; it is a third-party indexer.
+    """Collect free keyless launch events from Shrine's documented stream."""
+    pads = {
+        "PUMPFUN": "pumpfun",
+        "BONK": "bonk",
+        "STONKFUN": "raydium_launchlab",
+    }
+    captured = []
     try:
         import socketio
         client = socketio.Client(reconnection=False, logger=False, engineio_logger=False)
-        captured = []
+
         @client.on("new_token")
         def on_new_token(item):
             if isinstance(item, dict):
                 captured.append(item)
-        client.connect("https://sol.shrine.trade", transports=["websocket","polling"], wait_timeout=12)
-        client.emit("subscribe_new_tokens", {"protocols":["PUMPFUN","BONK"]})
-        time.sleep(22)
+
+        client.connect("https://sol.shrine.trade",
+                       transports=["websocket", "polling"], wait_timeout=15)
+        client.emit("subscribe_new_tokens", {"protocols": list(pads.keys())})
+        time.sleep(28)
         client.disconnect()
+
+        counts = {pad: 0 for pad in pads.values()}
         for item in captured:
-            proto = str(first(item, "protocol", "source") or "").upper()
-            pad = "pumpfun" if "PUMP" in proto else "bonk" if "BONK" in proto else None
-            if pad:
-                row = normalize(item, pad, "solana", "Shrine on-chain stream",
-                                address_keys=("mint","address","token","tokenAddress"))
-                if row: rows.append(row)
-        for pad in ("pumpfun","bonk"):
-            n = sum(1 for x in rows if x["launchpad"] == pad)
-            status[pad] = {"ok": True, "count": n, "provider": "Shrine stream"}
+            protocol = str(first(item, "protocol") or "").upper()
+            pad = pads.get(protocol)
+            if not pad:
+                continue
+            row = normalize(
+                item, pad, "solana", "Shrine free new_token stream",
+                address_keys=("mint", "address", "token", "tokenAddress")
+            )
+            if row:
+                rows.append(row)
+                counts[pad] += 1
+
+        for pad, count in counts.items():
+            status[pad] = {
+                "ok": True, "count": count,
+                "provider": "Shrine free keyless stream",
+                "note": "Zero events during this polling window does not prove the source is unavailable."
+            }
     except Exception as exc:
-        status["pumpfun"] = {"ok": False, "count": 0, "error": str(exc)[:220]}
-        status["bonk"] = {"ok": False, "count": 0, "error": str(exc)[:220]}
+        for pad in pads.values():
+            status[pad] = {
+                "ok": False, "count": 0,
+                "provider": "Shrine free keyless stream",
+                "error": str(exc)[:220]
+            }
 
 def main():
     for pad in ("pons", "flap"):
@@ -137,8 +160,6 @@ def main():
         except Exception as exc: status[pad] = {"ok":False,"count":0,"error":str(exc)[:220]}
     try: collect_fourmeme()
     except Exception as exc: status["fourmeme"] = {"ok":False,"count":0,"error":str(exc)[:220]}
-    try: collect_raydium()
-    except Exception as exc: status["raydium_launchlab"] = {"ok":False,"count":0,"error":str(exc)[:220]}
     collect_solana_stream()
 
     # De-duplicate by chain + mint; keep the first (most launchpad-specific) attribution.
