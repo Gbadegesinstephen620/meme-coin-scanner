@@ -79,7 +79,18 @@ details.checklist ol{margin:10px 0 0;padding-left:20px}details.checklist li{marg
   <div class="muted" style="margin-top:8px">Links below are shortcuts only. A clean result does not mean a coin is safe.</div>
 </details>
 
-<div id="status">Press Test connection first, then Scan.</div>
+<main>
+<div class="summary">
+  <div class="metric"><div class="k">TOKENS FOUND</div><div class="v" id="metricFound">–</div></div>
+  <div class="metric"><div class="k">MATCHING FILTERS</div><div class="v" id="metricShown">–</div></div>
+  <div class="metric"><div class="k">CHAINS DETECTED</div><div class="v" id="metricChains">–</div></div>
+  <div class="metric"><div class="k">LAST SCAN</div><div class="v" id="metricTime">–</div></div>
+</div>
+<div class="toolbar">
+  <input type="search" id="search" placeholder="Search token name, symbol or address…">
+  <select id="sort"><option value="newest">Sort: Newest</option><option value="liquidity">Highest liquidity</option><option value="volume">Highest volume</option><option value="marketcap">Highest market cap</option></select>
+</div>
+<div id="status">Test the API connection, then scan for tokens.</div>
 <div id="list"></div>
 <div class="warn">Not financial advice. New meme coins are extremely risky and most go to zero. Socials can be faked or bought. Never send money or seed phrases to anyone who DMs you.</div>
 
