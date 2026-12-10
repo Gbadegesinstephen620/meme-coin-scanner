@@ -69,10 +69,10 @@ def normalize(item, launchpad, chain, source, address_keys=("address","mint","to
         "rawSource": source,
     }
 
-def add_many(items, pad, chain, source):
+def add_many(items, pad, chain, source, address_keys=("address","mint","token","tokenAddress")):
     count = 0
     for item in items if isinstance(items, list) else []:
-        row = normalize(item, pad, chain, source)
+        row = normalize(item, pad, chain, source, address_keys=address_keys)
         if row:
             rows.append(row); count += 1
     return count
