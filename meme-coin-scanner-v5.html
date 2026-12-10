@@ -306,6 +306,9 @@ function populateChains(){
 function render(){
   const maxAge = (+$("age").value || 72) * 3600000;
   const minLiq = +$("liq").value || 0;
+  const minVolume = +$("volume").value || 0;
+  const query = $("search").value.trim().toLowerCase();
+  const sort = $("sort").value;
   const social = $("social").checked;
   const chain = $("chain").value;
   const now = Date.now();
@@ -317,10 +320,15 @@ function render(){
     if (chain !== "all" && t.chain !== chain) { funnel.chain++; continue; }
     if (!t.created || now - t.created > maxAge) { funnel.old++; continue; }
     if (t.liq < minLiq) { funnel.liq++; continue; }
+    if (t.vol24 < minVolume) { funnel.volume++; continue; }
+    if (query && ![t.name,t.symbol,t.address].some(v => String(v || "").toLowerCase().includes(query))) { funnel.search++; continue; }
     if (social && !(t.socials.twitter || t.socials.telegram || t.socials.discord)) { funnel.social++; continue; }
     keep.push(t);
   }
-  if (sort === "liquidity") keep.sort((a,b) => b.liq-a.liq);\n  else if (sort === "volume") keep.sort((a,b) => b.vol24-a.vol24);\n  else if (sort === "marketcap") keep.sort((a,b) => b.mcap-a.mcap);\n  else keep.sort((a, b) => b.created - a.created);
+  if (sort === "liquidity") keep.sort((a,b) => b.liq-a.liq);
+  else if (sort === "volume") keep.sort((a,b) => b.vol24-a.vol24);
+  else if (sort === "marketcap") keep.sort((a,b) => b.mcap-a.mcap);
+  else keep.sort((a, b) => b.created - a.created);
   const shown = keep.slice(0, MAX_SHOWN);
   funnel.shown = shown.length;
 
