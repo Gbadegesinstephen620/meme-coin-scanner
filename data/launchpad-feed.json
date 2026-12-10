@@ -1,0 +1,38 @@
+{
+  "generatedAt": null,
+  "refreshIntervalMinutes": 5,
+  "count": 0,
+  "sources": {
+    "pumpfun": {
+      "ok": false,
+      "count": 0,
+      "error": "Waiting for first scheduled run"
+    },
+    "flap": {
+      "ok": false,
+      "count": 0,
+      "error": "Waiting for first scheduled run"
+    },
+    "pons": {
+      "ok": false,
+      "count": 0,
+      "error": "Waiting for first scheduled run"
+    },
+    "raydium_launchlab": {
+      "ok": false,
+      "count": 0,
+      "error": "Waiting for first scheduled run"
+    },
+    "bonk": {
+      "ok": false,
+      "count": 0,
+      "error": "Waiting for first scheduled run"
+    },
+    "fourmeme": {
+      "ok": false,
+      "count": 0,
+      "error": "Waiting for first scheduled run"
+    }
+  },
+  "tokens": []
+}
