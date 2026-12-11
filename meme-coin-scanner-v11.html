@@ -621,6 +621,13 @@ $("list").addEventListener("click",e=>{
 $("tokenDetail").addEventListener("click",e=>{
   if(e.target===$("tokenDetail")||e.target.closest("[data-close-detail]"))closeTokenDetail();
 });
+$("tokenDetail").addEventListener("click",async e=>{
+  const btn=e.target.closest("[data-copy]");
+  if(!btn)return;
+  const value=btn.getAttribute("data-copy");
+  try{await navigator.clipboard.writeText(value);btn.textContent="Copied!";}
+  catch{const field=document.createElement("textarea");field.value=value;document.body.appendChild(field);field.select();const ok=document.execCommand("copy");field.remove();btn.textContent=ok?"Copied!":"Copy unavailable";}
+});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeTokenDetail();});
 
 $("list").addEventListener("click", async e => {
