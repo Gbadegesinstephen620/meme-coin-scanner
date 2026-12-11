@@ -85,6 +85,24 @@ details.checklist ol{margin:11px 0 0;padding-left:21px}details.checklist li{marg
 @media(max-width:760px){header{padding:15px 14px;position:relative}.topline{margin-bottom:15px}.controls{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.actions{grid-column:1/-1}.actions button{min-height:45px}.summary{grid-template-columns:repeat(2,1fr);gap:9px}.metric{padding:13px}.metric .v{font-size:21px}.toolbar{grid-template-columns:1fr 140px}main{padding:15px 12px 30px}.card{padding:13px}.stats{gap:7px;margin:12px 0}.stats div{padding:9px}.riskbox{padding:10px}.addr{font-size:9px}}
 @media(max-width:390px){.toolbar{grid-template-columns:1fr}.version{font-size:9px;padding:6px 8px}.brandmark{width:40px;height:40px}.subtitle{font-size:10px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Compact token list and focused token analysis */
+#list{display:grid;grid-template-columns:1fr;gap:9px}
+.token-row{background:linear-gradient(145deg,#141e2d,#0c1420);border:1px solid #28364b;border-radius:15px;padding:14px 16px;min-width:0;box-shadow:0 8px 22px #0002}
+.token-main{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.token-identity{min-width:0}.token-name{font-size:15px;font-weight:800;overflow-wrap:anywhere}.token-symbol{font-size:11px;color:#9aa7bc;margin-top:4px}.token-symbol span{color:#77859b}
+.token-price{text-align:right;display:flex;flex-direction:column;gap:4px;white-space:nowrap}.token-price strong{font-size:14px}.token-price span{font-size:11px;font-weight:750}
+.token-meta{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px;padding-top:10px;border-top:1px solid #263247;color:#8f9db2;font-size:10px}.token-meta b{color:#dce4f3;margin-left:4px}
+.token-actions{display:flex;gap:8px;margin-top:11px}.token-actions button{min-height:35px;padding:7px 11px;font-size:10px}.token-actions button:first-child{flex:1}.token-actions .save-token{flex:0 0 auto}
+.detail-overlay{display:none;position:fixed;inset:0;z-index:30;background:#03060bdc;backdrop-filter:blur(10px);padding:18px;overflow-y:auto}
+.detail-overlay.open{display:block}.detail-dialog{width:min(900px,100%);margin:18px auto;background:linear-gradient(155deg,#121c2b,#090f19);border:1px solid #34435c;border-radius:20px;padding:20px;box-shadow:0 25px 80px #0009}
+.detail-heading{display:flex;justify-content:space-between;gap:15px;align-items:flex-start;padding-bottom:15px;border-bottom:1px solid #29364a}.detail-eyebrow{font-size:10px;color:#a99aff;text-transform:uppercase;letter-spacing:.8px;font-weight:800}.detail-heading h2{font-size:22px;margin:7px 0 5px;overflow-wrap:anywhere}.detail-heading h2 span{font-size:14px;color:#98a5ba}.detail-address{font-size:10px;color:#8593a9;overflow-wrap:anywhere;line-height:1.5}.detail-close{min-width:40px;padding:7px 10px}
+.detail-section{margin-top:18px}.detail-section-title{font-size:11px;font-weight:850;color:#d8dff0;letter-spacing:.7px;text-transform:uppercase;margin-bottom:10px}
+.detail-chart{width:100%;height:430px;border:1px solid #29364a;border-radius:13px;background:#0b111b}.chart-external{display:inline-block;margin-top:9px;color:#bfb2ff;font-size:11px;text-decoration:none}.chart-unavailable{padding:20px;border:1px dashed #34435c;border-radius:12px;color:#9aa7bc;font-size:12px}.chart-unavailable a{color:#c5b8ff}
+.detail-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.detail-stats>div{padding:12px;background:#0b131f;border:1px solid #263449;border-radius:11px;min-width:0}.detail-stats span{display:block;color:#8f9db2;font-size:9px;text-transform:uppercase;letter-spacing:.7px;margin-bottom:6px}.detail-stats b{font-size:14px;overflow-wrap:anywhere}.activity-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+.detail-section .qualitybox{margin-top:0}.detail-section .qualitygrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:620px){.detail-overlay{padding:8px}.detail-dialog{margin:5px auto;padding:14px;border-radius:15px}.detail-chart{height:330px}.detail-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.detail-section .qualitygrid{grid-template-columns:1fr}.token-meta{gap:7px 12px}}
+
 </style>
 </head>
 <body>
@@ -134,6 +152,7 @@ details.checklist ol{margin:11px 0 0;padding-left:21px}details.checklist li{marg
 <div class="muted" style="margin:0 0 10px">Launchpad matches are based on the DEX venue identifier supplied by market data. A venue does not prove the token originally launched there; unmatched tokens remain Unknown.</div>
 <div id="status" role="status" aria-live="polite">Test the API connection, then scan for tokens.</div>
 <div id="list"></div>
+<div id="tokenDetail" class="detail-overlay" aria-hidden="true"><div class="detail-dialog" role="dialog" aria-modal="true" aria-label="Token analysis"><div id="detailContent"></div></div></div>
 <div class="warn">Not financial advice. New meme coins are extremely risky and most go to zero. Socials can be faked or bought. Never send money or seed phrases to anyone who DMs you.</div>
 </main>
 
@@ -339,6 +358,9 @@ function toRow({ pair, links }){
     mcap: pair.marketCap || pair.fdv || 0,
     created: pair.pairCreatedAt,
     url: pair.url,
+    pairAddress: pair.pairAddress || "",
+    buys24: pair.txns?.h24?.buys ?? null,
+    sells24: pair.txns?.h24?.sells ?? null,
     socials: socialsOf(pair, links)
   };
 }
@@ -423,52 +445,50 @@ function qualityPanel(t){
  return '<div class="qualitybox"><div class="qualitytitle">Liquidity &amp; trading quality checks</div><div class="qualitygrid">'+item('Liquidity depth',q.liquidity.label,q.liquidity.tone,q.liquidity.detail)+item('Volume / liquidity · 24h',ratioText+' · '+q.turnover.label,q.turnover.tone,q.turnover.detail)+item('Trading activity',q.activity.label,q.activity.tone,q.activity.detail)+'</div><div class="qualityfoot">Based on reported pair-level market data only. These are screening signals, not proof of wash trading, manipulation, locked liquidity or token safety.</div></div>';
 }
 function card(t){
-  const c = t.ch24, cls = c >= 0 ? "pos" : "neg";
-  const chg = c == null ? "–" : (c > 0 ? "+" : "") + c + "%";
-  const xLinks = [
+  const change = typeof t.ch24 === "number" ? (t.ch24 > 0 ? "+" : "") + t.ch24 + "%" : "–";
+  const changeClass = typeof t.ch24 === "number" && t.ch24 < 0 ? "neg" : "pos";
+  const venue = LAUNCHPAD_NAMES[t.launchpad] || "Unknown";
+  const key = tokenKey(t);
+  const saved = watchlist.has(key);
+  return `<article class="token-row">
+    <div class="token-main">
+      <div class="token-identity"><div class="token-name">${esc(t.name)}</div><div class="token-symbol">${esc(t.symbol)} <span>· ${esc(chainName(t.chain))}</span></div></div>
+      <div class="token-price"><strong>${fmt(Number(t.price))}</strong><span class="${changeClass}">${esc(change)}</span></div>
+    </div>
+    <div class="token-meta"><span>Liquidity <b>${fmt(t.liq)}</b></span><span>24h volume <b>${fmt(t.vol24)}</b></span><span>Venue <b>${esc(venue)}</b></span></div>
+    <div class="token-actions"><button class="alt" type="button" data-open-token="${esc(key)}">View analysis <span aria-hidden="true">↗</span></button><button class="alt save-token" type="button" data-watch="${esc(key)}">${saved ? "★ Saved" : "☆ Save"}</button></div>
+  </article>`;
+}
+
+function tokenDetail(t){
+  const risk=riskAnalysis(t), quality=qualityPanel(t);
+  const socialLinks=[
     t.socials.xCommunity && `<a href="${safe(t.socials.xCommunity)}" target="_blank" rel="noopener">X Community</a>`,
     t.socials.xPost && `<a href="${safe(t.socials.xPost)}" target="_blank" rel="noopener">X Post</a>`,
-    t.socials.xProfile && `<a href="${safe(t.socials.xProfile)}" target="_blank" rel="noopener">X Profile</a>`
-  ].filter(Boolean);
-  const community = [
-    ...xLinks,
+    t.socials.xProfile && `<a href="${safe(t.socials.xProfile)}" target="_blank" rel="noopener">X Profile</a>`,
     t.socials.telegram && `<a href="${safe(t.socials.telegram)}" target="_blank" rel="noopener">Telegram</a>`,
     t.socials.discord && `<a href="${safe(t.socials.discord)}" target="_blank" rel="noopener">Discord</a>`,
-    t.socials.website && `<a href="${safe(t.socials.website)}" target="_blank" rel="noopener">Site</a>`
-  ].join("");
-  const risk = riskAnalysis(t);
-  const checks = checkLinks(t.chain, t.address)
-    .map(([label, href]) => `<a class="check" href="${safe(href)}" target="_blank" rel="noopener">${esc(label)}</a>`)
-    .join("");
-  return `<div class="card">
-    <div class="row">
-      <div><div class="name">${esc(t.name)}</div><div class="sym">${esc(t.symbol)}</div></div>
-      <span class="chain">${esc(chainName(t.chain))}</span>
-    </div>
-    <div class="stats">
-      <div><span>Age</span> ${ago(t.created)}</div>
-      <div><span>24h</span> <b class="${cls}">${esc(chg)}</b></div>
-      <div><span>Liquidity</span> ${fmt(t.liq)}</div>
-      <div><span>Volume 24h</span> ${fmt(t.vol24)}</div>
-      <div><span>Mkt cap</span> ${fmt(t.mcap)}</div>
-      <div><span>Price</span> $${esc(t.price)}</div>
-    </div>
-    <div class="venue">Launchpad / venue match: ${esc(LAUNCHPAD_NAMES[t.launchpad] || "Unknown")} · DEX ID: ${esc(t.dexId || "not supplied")}</div>
-    <div class="cardactions"><button class="alt" type="button" data-watch="${esc(tokenKey(t))}">${watchlist.has(tokenKey(t)) ? "★ Saved" : "☆ Save token"}</button></div>
-    <div class="section">Chart and community</div>
-    <div class="links">
-      <a href="${safe(t.url)}" target="_blank" rel="noopener">Chart</a>${community}
-    </div>
-    <div class="riskbox">
-      <div class="riskhead"><span class="risklabel">Market-data risk (higher = more risk)</span><span class="riskpill risk-${risk.cls}">Risk: ${risk.level} (${risk.score}/100)</span></div>
-      <div class="riskbar"><div class="riskfill ${risk.cls}" style="width:${risk.score}%"></div></div>
-      <ul class="riskreasons">${risk.reasons.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
-      <div class="riskunknown">Not a contract audit. Holder concentration, mint/freeze authority, ownership, honeypot status and liquidity lock are not verified by this score. Check the explorer/security links below; unavailable checks remain unknown.</div>
-    </div>
-    ${qualityPanel(t)}
-    ${checks ? `<div class="section">External contract & explorer checks</div><div class="links">${checks}</div>` : ""}
-    <div class="addr">${esc(t.address)}</div><button class="copybtn" type="button" data-copy="${esc(t.address)}">Copy pair token address</button>
-  </div>`;
+    t.socials.website && `<a href="${safe(t.socials.website)}" target="_blank" rel="noopener">Website</a>`
+  ].filter(Boolean).join("");
+  const checks=checkLinks(t.chain,t.address).map(([label,href])=>`<a class="check" href="${safe(href)}" target="_blank" rel="noopener">${esc(label)}</a>`).join("");
+  const chart=t.pairAddress ? `<iframe class="detail-chart" title="Live ${esc(t.symbol)} price chart" loading="lazy" src="https://dexscreener.com/${encodeURIComponent(t.chain)}/${encodeURIComponent(t.pairAddress)}?embed=1&theme=dark&trades=0&info=0" allow="clipboard-write"></iframe>` : `<div class="chart-unavailable">Chart embed unavailable for this pair. <a href="${safe(t.url)}" target="_blank" rel="noopener">Open chart on DexScreener</a>.</div>`;
+  const buys=t.buys24==null?"Unavailable":Number(t.buys24).toLocaleString();
+  const sells=t.sells24==null?"Unavailable":Number(t.sells24).toLocaleString();
+  const change=typeof t.ch24==="number"?(t.ch24>0?"+":"")+t.ch24+"%":"Unavailable";
+  return `<div class="detail-heading"><div><div class="detail-eyebrow">${esc(chainName(t.chain))} · ${esc(LAUNCHPAD_NAMES[t.launchpad]||"Unknown venue")}</div><h2>${esc(t.name)} <span>(${esc(t.symbol)})</span></h2><div class="detail-address">${esc(t.address)}</div></div><button class="alt detail-close" type="button" data-close-detail aria-label="Close token analysis">✕</button></div>
+    <section class="detail-section"><div class="detail-section-title">Live pair chart</div>${chart}<a class="chart-external" href="${safe(t.url)}" target="_blank" rel="noopener">Open full chart on DexScreener ↗</a></section>
+    <section class="detail-section"><div class="detail-section-title">Market overview</div><div class="detail-stats">
+      <div><span>Price</span><b>${fmt(Number(t.price))}</b></div><div><span>24h change</span><b class="${typeof t.ch24==="number"&&t.ch24<0?"neg":"pos"}">${esc(change)}</b></div>
+      <div><span>Liquidity</span><b>${fmt(t.liq)}</b></div><div><span>24h volume</span><b>${fmt(t.vol24)}</b></div>
+      <div><span>Market cap / FDV</span><b>${fmt(t.mcap)}</b></div><div><span>Pair age</span><b>${t.created?esc(ago(t.created)):"Unavailable"}</b></div>
+    </div></section>
+    <section class="detail-section"><div class="detail-section-title">24h trading activity</div><div class="detail-stats activity-stats">
+      <div><span>Reported buys</span><b class="pos">${buys}</b></div><div><span>Reported sells</span><b class="neg">${sells}</b></div>
+    </div><p class="muted">Pair-level swap counts supplied by market data. These are not an order book or a list of individual wallets. “Unavailable” means the source did not provide that count.</p></section>
+    <section class="detail-section"><div class="detail-section-title">Risk assessment · ${risk.score}/100 · ${esc(risk.level)}</div><div class="riskbar"><div class="riskfill ${risk.cls}" style="width:${risk.score}%"></div></div><ul class="riskreasons">${risk.reasons.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><div class="riskunknown">This is a market-data screen, not a contract audit. Holder concentration, ownership, honeypot status and liquidity lock are not verified by this score.</div></section>
+    ${quality}
+    <section class="detail-section"><div class="detail-section-title">Social links</div><div class="links">${socialLinks||'<span class="muted">No social links supplied by the data source.</span>'}</div></section>
+    <section class="detail-section"><div class="detail-section-title">Contract & explorer</div><div class="links">${checks||'<span class="muted">No explorer shortcut configured for this chain.</span>'}</div><div class="addr">${esc(t.address)}</div><button class="copybtn" type="button" data-copy="${esc(t.address)}">Copy token address</button></section>`;
 }
 
 function populateChains(){
@@ -581,6 +601,28 @@ async function scan(){
 }
 
 $("go").addEventListener("click", scan);
+function openTokenDetail(key){
+  const token=visibleRows.find(t=>tokenKey(t)===key);
+  if(!token)return;
+  $("detailContent").innerHTML=tokenDetail(token);
+  $("tokenDetail").classList.add("open");
+  $("tokenDetail").setAttribute("aria-hidden","false");
+  document.body.style.overflow="hidden";
+}
+function closeTokenDetail(){
+  $("tokenDetail").classList.remove("open");
+  $("tokenDetail").setAttribute("aria-hidden","true");
+  document.body.style.overflow="";
+}
+$("list").addEventListener("click",e=>{
+  const open=e.target.closest("[data-open-token]");
+  if(open){openTokenDetail(open.getAttribute("data-open-token"));return;}
+});
+$("tokenDetail").addEventListener("click",e=>{
+  if(e.target===$("tokenDetail")||e.target.closest("[data-close-detail]"))closeTokenDetail();
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeTokenDetail();});
+
 $("list").addEventListener("click", async e => {
   const btn = e.target.closest("[data-copy]"); if (!btn) return;
   const value = btn.getAttribute("data-copy");
