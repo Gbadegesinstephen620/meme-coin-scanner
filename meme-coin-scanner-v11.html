@@ -610,7 +610,7 @@ function render(){
   if (!raw.length) {
     msg = "Scan returned no tokens with trading pairs.";
   } else {
-    msg = `Fetched ${funnel.fetched} · too old ${funnel.old} · low liquidity ${funnel.liq} · low volume ${funnel.volume} · no socials ${funnel.social}` +
+    msg = `Fetched ${funnel.fetched} · too old ${funnel.old} · low liquidity ${funnel.liq} · low volume ${funnel.volume} · missing selected socials ${funnel.social}` +
       (funnel.chain ? ` · other chains ${funnel.chain}` : "") +
       ` · showing ${funnel.shown}` + (keep.length > MAX_SHOWN ? ` (first ${MAX_SHOWN})` : "") +
       `\nUpdated ${new Date(lastUpdate).toLocaleTimeString()}. To see more, raise Max age or lower Min liquidity.`;
