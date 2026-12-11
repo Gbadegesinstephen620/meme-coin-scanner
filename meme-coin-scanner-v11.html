@@ -177,7 +177,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
     <div class="control"><label for="age">MAX AGE (HOURS)</label><input type="number" id="age" value="72" min="1"></div>
     <div class="control"><label for="liq">MIN LIQUIDITY ($)</label><input type="number" id="liq" value="5000" min="0"></div>
     <div class="control"><label for="volume">MIN 24H VOLUME ($)</label><input type="number" id="volume" value="0" min="0"></div>
-    <div class="control"><label>COMMUNITY</label><label class="checkcontrol"><input type="checkbox" id="social"> Has X / TG / Discord</label></div>
+    <div class="control"><label>COMMUNITY FILTERS</label><label class="checkcontrol"><input type="checkbox" id="socialX"> Has X</label><label class="checkcontrol"><input type="checkbox" id="socialTelegram"> Has Telegram</label><label class="checkcontrol"><input type="checkbox" id="socialDiscord"> Has Discord</label></div>
     <div class="control"><label for="launchpad">LAUNCHPAD / VENUE</label><select id="launchpad"><option value="all">All</option><option value="pumpfun">Pump.fun</option><option value="flap">Flap.sh</option><option value="pons">Pons</option><option value="raydium_launchlab">Raydium LaunchLab</option><option value="bonk">Bonk.fun</option><option value="fourmeme">Four.meme</option><option value="unknown">Unknown</option></select></div>
     <div class="actions"><button id="go">Scan tokens</button><button id="test" class="alt">Test API</button></div>
   </div>
@@ -439,10 +439,10 @@ function detectLaunchpad(dexId){
 const LAUNCHPAD_NAMES = {pumpfun:"Pump.fun",flap:"Flap.sh",pons:"Pons",raydium_launchlab:"Raydium LaunchLab",bonk:"Bonk.fun",fourmeme:"Four.meme"};
 function tokenKey(t){return String(t.chain||"")+":"+String(t.address||"").toLowerCase();}
 function persistWatchlist(){try{localStorage.setItem(WATCH_KEY,JSON.stringify([...watchlist]));}catch(e){}}
-function currentFilters(){return {chain:$("chain").value,age:$("age").value,liq:$("liq").value,volume:$("volume").value,social:$("social").checked?"1":"0",search:$("search").value,sort:$("sort").value,launchpad:$("launchpad").value};}
-function applyFilters(f){if(!f)return;for(const id of ["chain","age","liq","volume","search","sort","launchpad"])if(f[id]!=null&&$(id))$(id).value=f[id];if(f.social!=null)$("social").checked=f.social===true||f.social==="1";}
+function currentFilters(){return {chain:$("chain").value,age:$("age").value,liq:$("liq").value,volume:$("volume").value,socialX:$("socialX").checked?"1":"0",socialTelegram:$("socialTelegram").checked?"1":"0",socialDiscord:$("socialDiscord").checked?"1":"0",search:$("search").value,sort:$("sort").value,launchpad:$("launchpad").value};}
+function applyFilters(f){if(!f)return;for(const id of ["chain","age","liq","volume","search","sort","launchpad"])if(f[id]!=null&&$(id))$(id).value=f[id];for(const id of ["socialX","socialTelegram","socialDiscord"])if(f[id]!=null)$(id).checked=f[id]===true||f[id]==="1";}
 function saveFilters(){try{localStorage.setItem(FILTER_KEY,JSON.stringify(currentFilters()));setStatus("Your filter settings have been saved on this device.");}catch(e){setStatus("Could not save filters. Check browser storage settings.",true);}}
-function loadFilters(){const p=new URLSearchParams(location.search);const keys=["chain","age","liq","volume","social","search","sort","launchpad"];if(keys.some(k=>p.has(k))){const f={};for(const k of keys)if(p.has(k))f[k]=p.get(k);applyFilters(f);return;}try{applyFilters(JSON.parse(localStorage.getItem(FILTER_KEY)||"null"));}catch(e){}}
+function loadFilters(){const p=new URLSearchParams(location.search);const keys=["chain","age","liq","volume","socialX","socialTelegram","socialDiscord","search","sort","launchpad"];if(keys.some(k=>p.has(k))){const f={};for(const k of keys)if(p.has(k))f[k]=p.get(k);applyFilters(f);return;}try{applyFilters(JSON.parse(localStorage.getItem(FILTER_KEY)||"null"));}catch(e){}}
 async function shareFilters(){const p=new URLSearchParams(currentFilters());const url=location.href.split("?")[0]+"?"+p.toString();try{await navigator.clipboard.writeText(url);setStatus("Shareable scan link copied.");}catch(e){setStatus("Copy was blocked. Copy this link: "+url);}}
 function csvCell(v){return "\""+String(v==null?"":v).replace(/"/g,"\"\"")+"\"";}
 function exportCsv(){
@@ -565,7 +565,9 @@ function render(){
   const minVolume = +$("volume").value || 0;
   const query = $("search").value.trim().toLowerCase();
   const sort = $("sort").value;
-  const social = $("social").checked;
+  const requireX = $("socialX").checked;
+  const requireTelegram = $("socialTelegram").checked;
+  const requireDiscord = $("socialDiscord").checked;
   const chain = $("chain").value;
   const launchpad = $("launchpad").value;
   const now = Date.now();
@@ -581,7 +583,11 @@ function render(){
     if (t.liq < minLiq) { funnel.liq++; continue; }
     if (t.vol24 < minVolume) { funnel.volume++; continue; }
     if (query && ![t.name,t.symbol,t.address].some(v => String(v || "").toLowerCase().includes(query))) { funnel.search++; continue; }
-    if (social && !(t.socials.twitter || t.socials.telegram || t.socials.discord)) { funnel.social++; continue; }
+    // Every selected social is required; unchecked socials add no restriction.
+    const hasX = !!(t.socials.twitter || t.socials.xCommunity || t.socials.xPost || t.socials.xProfile);
+    const hasTelegram = !!t.socials.telegram;
+    const hasDiscord = !!t.socials.discord;
+    if ((requireX && !hasX) || (requireTelegram && !hasTelegram) || (requireDiscord && !hasDiscord)) { funnel.social++; continue; }
     keep.push(t);
   }
   if (sort === "liquidity") keep.sort((a,b) => b.liq-a.liq);
@@ -705,7 +711,7 @@ $("saveFilters").addEventListener("click", saveFilters);
 $("shareFilters").addEventListener("click", shareFilters);
 $("exportCsv").addEventListener("click", exportCsv);
 $("list").addEventListener("click", e => {const target=e.target.closest("[data-watch]");if(!target)return;const key=target.getAttribute("data-watch");if(watchlist.has(key))watchlist.delete(key);else watchlist.add(key);persistWatchlist();render();});
-["age", "liq", "volume", "social", "chain", "search", "sort", "launchpad"].forEach(id => {
+["age", "liq", "volume", "socialX", "socialTelegram", "socialDiscord", "chain", "search", "sort", "launchpad"].forEach(id => {
   $(id).addEventListener("input", render);
   $(id).addEventListener("change", render);
 });
