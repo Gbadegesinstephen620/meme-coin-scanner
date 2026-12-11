@@ -59,6 +59,18 @@ details.checklist ol{margin:11px 0 0;padding-left:21px}details.checklist li{marg
 .links{display:flex;flex-wrap:wrap;gap:7px}.links a{font-size:10px;font-weight:700;color:#d0c7ff;text-decoration:none;border:1px solid #51447d;background:linear-gradient(135deg,#251e40,#19172d);padding:7px 10px;border-radius:9px;transition:all .18s}.links a:hover{color:#fff;border-color:#a18cff;box-shadow:0 0 14px #8c78ff25;transform:translateY(-1px)}.links a.check{color:#77e5b8;border-color:#28674e;background:#10271f}
 .addr{margin-top:12px;font-size:10px;color:#8996ac;word-break:break-all;line-height:1.5;padding:9px 10px;background:#0a111a;border:1px solid #202b3b;border-radius:9px}.pos{color:var(--good)}.neg{color:var(--bad)}
 .warn{font-size:11px;color:#8d99af;line-height:1.65;margin-top:20px;padding:15px 2px;border-top:1px solid #273246}
+.qualitybox{margin-top:13px;padding:12px;border:1px solid #2a3549;border-radius:13px;background:linear-gradient(145deg,#0b121d,#101827)}
+.qualitytitle{font-size:10px;color:#d4dced;text-transform:uppercase;letter-spacing:.7px;font-weight:850;margin-bottom:10px}
+.qualitygrid{display:grid;grid-template-columns:1fr;gap:8px}
+.qualityitem{padding:10px;background:#111a28;border:1px solid #29364a;border-radius:10px}
+.qualitytop{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
+.qualityname{font-size:10px;color:#b9c5d8;font-weight:800}
+.qualitybadge{font-size:9px;font-weight:850;padding:5px 8px;border-radius:999px;white-space:nowrap;border:1px solid #34435b;color:#c8d3e5;background:#1b2637}
+.qualitybadge.good{color:#70e3b5;border-color:#28634a;background:#10291f}
+.qualitybadge.warn{color:#f3d078;border-color:#705a2d;background:#2b2415}
+.qualitybadge.bad{color:#ff8799;border-color:#703544;background:#2d1720}
+.qualitydesc{font-size:10px;color:#929fb4;line-height:1.55}
+.qualityfoot{font-size:9px;color:#7f8da4;line-height:1.5;margin-top:9px}
 .riskbox{margin-top:13px;padding:12px;border:1px solid #2a3549;border-radius:13px;background:linear-gradient(145deg,#0b121d,#101827)}
 .riskhead{display:flex;justify-content:space-between;align-items:center;gap:8px}.risklabel{font-size:10px;color:#aeb9cc;text-transform:uppercase;letter-spacing:.6px;font-weight:800}
 .riskpill{font-size:10px;font-weight:800;padding:6px 9px;border-radius:999px;border:1px solid}
@@ -382,6 +394,34 @@ function riskAnalysis(t){
   return {score,level,cls,reasons};
 }
 
+function liquidityQuality(t){
+ const liq=Number(t.liq),vol=Number(t.vol24),change=typeof t.ch24==='number'?t.ch24:null;
+ const ratio=liq>0&&Number.isFinite(vol)?vol/liq:null;
+ let liquidity;
+ if(!(liq>0)) liquidity={label:'Data unavailable',tone:'warn',detail:'Liquidity data is missing or zero. Available exit depth cannot be assessed.'};
+ else if(liq<5000) liquidity={label:'Very low',tone:'bad',detail:'Below $5k reported liquidity. Even modest sells may cause substantial price impact.'};
+ else if(liq<20000) liquidity={label:'Limited',tone:'warn',detail:'Below $20k reported liquidity. Larger trades may be difficult to exit cleanly.'};
+ else if(liq<50000) liquidity={label:'Moderate',tone:'warn',detail:'Between $20k and $50k reported liquidity. Check pool depth and whether liquidity can be removed.'};
+ else liquidity={label:'Higher reported depth',tone:'good',detail:'At least $50k reported liquidity. This does not confirm liquidity is locked or safe.'};
+ let turnover;
+ if(ratio===null) turnover={label:'Cannot calculate',tone:'warn',detail:'A volume-to-liquidity ratio needs non-zero liquidity data.'};
+ else if(ratio<0.05) turnover={label:'Very low turnover',tone:'warn',detail:'24h volume is under 5% of reported liquidity. Trading activity is quiet relative to pool size.'};
+ else if(ratio<=3) turnover={label:'Within observed range',tone:'good',detail:'24h volume is between 5% and 300% of reported liquidity. This is descriptive, not a safety signal.'};
+ else if(ratio<=10) turnover={label:'High turnover',tone:'warn',detail:'24h volume is over 3x reported liquidity. Check rapid trading, bots, wash activity or volatile flows.'};
+ else turnover={label:'Extreme turnover',tone:'bad',detail:'24h volume is over 10x reported liquidity. Verify whether activity is genuine using independent data.'};
+ let activity;
+ if(!(vol>0)) activity={label:'No reported volume',tone:'warn',detail:'No 24h trading volume is currently reported by the market-data source.'};
+ else if(change!==null&&change>300) activity={label:'Sharp price increase',tone:'warn',detail:'Price is up more than 300% over 24h. Rapid gains can reverse just as quickly.'};
+ else if(change!==null&&change< -80) activity={label:'Severe price decline',tone:'bad',detail:'Price is down more than 80% over 24h. Check whether liquidity and trading remain available.'};
+ else if(ratio!==null&&ratio>10) activity={label:'Unusual trading intensity',tone:'bad',detail:'Reported volume is more than 10x liquidity. Review trade history and independent market data.'};
+ else activity={label:'No major activity flag',tone:'good',detail:'No threshold-based volume or price-move warning was triggered. This does not mean the token is safe.'};
+ return {ratio,liquidity,turnover,activity};
+}
+function qualityPanel(t){
+ const q=liquidityQuality(t),ratioText=q.ratio===null?'Unavailable':q.ratio.toFixed(2)+'x';
+ const item=(name,value,tone,detail)=>'<div class="qualityitem"><div class="qualitytop"><span class="qualityname">'+name+'</span><span class="qualitybadge '+tone+'">'+value+'</span></div><div class="qualitydesc">'+detail+'</div></div>';
+ return '<div class="qualitybox"><div class="qualitytitle">Liquidity &amp; trading quality checks</div><div class="qualitygrid">'+item('Liquidity depth',q.liquidity.label,q.liquidity.tone,q.liquidity.detail)+item('Volume / liquidity · 24h',ratioText+' · '+q.turnover.label,q.turnover.tone,q.turnover.detail)+item('Trading activity',q.activity.label,q.activity.tone,q.activity.detail)+'</div><div class="qualityfoot">Based on reported pair-level market data only. These are screening signals, not proof of wash trading, manipulation, locked liquidity or token safety.</div></div>';
+}
 function card(t){
   const c = t.ch24, cls = c >= 0 ? "pos" : "neg";
   const chg = c == null ? "–" : (c > 0 ? "+" : "") + c + "%";
@@ -425,6 +465,7 @@ function card(t){
       <ul class="riskreasons">${risk.reasons.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
       <div class="riskunknown">Not a contract audit. Holder concentration, mint/freeze authority, ownership, honeypot status and liquidity lock are not verified by this score. Check the explorer/security links below; unavailable checks remain unknown.</div>
     </div>
+    ${qualityPanel(t)}
     ${checks ? `<div class="section">External contract & explorer checks</div><div class="links">${checks}</div>` : ""}
     <div class="addr">${esc(t.address)}</div><button class="copybtn" type="button" data-copy="${esc(t.address)}">Copy pair token address</button>
   </div>`;
