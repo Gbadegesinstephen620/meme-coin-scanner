@@ -103,6 +103,67 @@ details.checklist ol{margin:11px 0 0;padding-left:21px}details.checklist li{marg
 .detail-section .qualitybox{margin-top:0}.detail-section .qualitygrid{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:620px){.detail-overlay{padding:8px}.detail-dialog{margin:5px auto;padding:14px;border-radius:15px}.detail-chart{height:330px}.detail-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.detail-section .qualitygrid{grid-template-columns:1fr}.token-meta{gap:7px 12px}}
 
+
+/* Requested violet / graphite visual system */
+:root{
+ color-scheme:dark;
+ --bg:#0b0d14;--panel:#151923;--panel2:#151923;
+ --border:#262b36;--text:#e8eaf0;--muted:#8a90a0;
+ --accent:#7c5cff;--accent2:#7c5cff;--glow:#7c5cff;
+ --warn:#f1c40f;--good:#2ecc71;--bad:#e74c3c;
+}
+body{background:#0b0d14;color:#e8eaf0}
+header{background:rgba(11,13,20,.96);border-color:#262b36}
+.brandmark{background:#7c5cff;border-color:#a18cff;box-shadow:0 0 0 5px #7c5cff18,0 0 24px #7c5cff55}
+.brandmark:after{border-color:#7c5cff66;box-shadow:0 0 14px #7c5cff55}
+.version{color:#d8d0ff;background:#211a3b;border-color:#4b3b8d}
+.control label,.metric .k,.section,.qualityname,.detail-section-title{color:#8a90a0}
+select,input[type=number],input[type=search]{background:#151923;color:#e8eaf0;border-color:#262b36}
+select:focus,input:focus{border-color:#7c5cff;box-shadow:0 0 0 3px #7c5cff24}
+input[type=checkbox]{accent-color:#7c5cff}
+button{background:#7c5cff;border:1px solid #9b86ff;color:#fff;box-shadow:0 6px 18px #7c5cff30}
+button:hover{box-shadow:0 9px 24px #7c5cff45}
+button.alt{background:#151923;color:#e8eaf0;border-color:#262b36;box-shadow:none}
+button.alt:hover{border-color:#7c5cff;color:#fff;box-shadow:0 0 0 2px #7c5cff18}
+.metric,.card,.token-row,.detail-dialog,.qualitybox,.riskbox,details.checklist,#status,.empty{
+ background:#151923;border-color:#262b36;box-shadow:none
+}
+.metric:before,.card:before{background:linear-gradient(90deg,#7c5cff,transparent)}
+.metric:hover,.card:hover{border-color:#7c5cff}
+.metric .v,h1,.name,.token-name,.detail-heading h2{color:#e8eaf0}
+.stats div,.qualityitem,.detail-stats>div,.addr,.chart-launch{background:#10131b;border-color:#262b36}
+.chain,.token-meta,.qualitybadge{background:#151923;border-color:#262b36;color:#b9bdc8}
+.token-meta{color:#8a90a0}
+.token-meta b{color:#e8eaf0}
+.links a{color:#c7bbff;background:#1b1730;border-color:#44366f}
+.links a:hover{border-color:#7c5cff}
+.links a.check{color:#c7bbff;background:#1b1730;border-color:#44366f}
+.warn,#status.err,.risk-medium,.qualitybadge.warn{color:#f1c40f}
+.warn{border-color:#262b36}
+#status.err{border-color:#66561b}
+.qualitybadge.good,.risk-low{color:#c7bbff;background:#1b1730;border-color:#44366f}
+.qualitybadge.bad,.risk-high{color:#f1c40f;background:#2a2513;border-color:#66561b}
+.riskbar{background:#262b36}
+.riskfill,.riskfill.low,.riskfill.high{background:#7c5cff}
+.pos{color:#2ecc71!important}
+.neg{color:#e74c3c!important}
+.detail-overlay{background:#05060bdc}
+.detail-dialog{background:#151923}
+.detail-heading,.detail-section{border-color:#262b36}
+.detail-eyebrow{color:#7c5cff}
+.detail-address,.detail-stats span,.muted,.qualitydesc,.qualityfoot,.riskunknown{color:#8a90a0}
+.detail-chart{height:560px}
+.chart-launch{min-height:560px;border:1px solid #262b36;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:30px;text-align:center}
+.chart-mark{width:58px;height:58px;border-radius:18px;background:#211a3b;color:#a895ff;display:grid;place-items:center;font-size:34px}
+.chart-launch strong{font-size:20px;color:#e8eaf0}
+.chart-launch span{max-width:390px;font-size:12px;line-height:1.6;color:#8a90a0}
+.chart-launch a,.chart-external{display:inline-flex;align-items:center;justify-content:center;background:#7c5cff;color:#fff;text-decoration:none;padding:12px 18px;border-radius:10px;font-size:12px;font-weight:800;margin-top:6px}
+.chart-external{background:transparent;color:#a895ff;border:1px solid #44366f}
+.detail-close{background:#151923}
+#status.loading:before{border-color:#40365e;border-top-color:#7c5cff}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #7c5cff}
+@media(max-width:620px){.chart-launch,.detail-chart{min-height:480px;height:480px}.chart-launch{padding:20px}}
+
 </style>
 </head>
 <body>
@@ -471,12 +532,12 @@ function tokenDetail(t){
     t.socials.website && `<a href="${safe(t.socials.website)}" target="_blank" rel="noopener">Website</a>`
   ].filter(Boolean).join("");
   const checks=checkLinks(t.chain,t.address).map(([label,href])=>`<a class="check" href="${safe(href)}" target="_blank" rel="noopener">${esc(label)}</a>`).join("");
-  const chart=t.pairAddress ? `<iframe class="detail-chart" title="Live ${esc(t.symbol)} price chart" loading="lazy" src="https://dexscreener.com/${encodeURIComponent(t.chain)}/${encodeURIComponent(t.pairAddress)}?embed=1&theme=dark&trades=0&info=0" allow="clipboard-write"></iframe>` : `<div class="chart-unavailable">Chart embed unavailable for this pair. <a href="${safe(t.url)}" target="_blank" rel="noopener">Open chart on DexScreener</a>.</div>`;
+  const chart=`<div class="chart-launch"><div class="chart-mark">⌁</div><strong>Price chart</strong><span>External chart content stays unloaded until you choose to open it.</span><a href="${safe(t.url)}" target="_blank" rel="noopener noreferrer">Open chart in new tab ↗</a></div>`;
   const buys=t.buys24==null?"Unavailable":Number(t.buys24).toLocaleString();
   const sells=t.sells24==null?"Unavailable":Number(t.sells24).toLocaleString();
   const change=typeof t.ch24==="number"?(t.ch24>0?"+":"")+t.ch24+"%":"Unavailable";
   return `<div class="detail-heading"><div><div class="detail-eyebrow">${esc(chainName(t.chain))} · ${esc(LAUNCHPAD_NAMES[t.launchpad]||"Unknown venue")}</div><h2>${esc(t.name)} <span>(${esc(t.symbol)})</span></h2><div class="detail-address">${esc(t.address)}</div></div><button class="alt detail-close" type="button" data-close-detail aria-label="Close token analysis">✕</button></div>
-    <section class="detail-section"><div class="detail-section-title">Live pair chart</div>${chart}<a class="chart-external" href="${safe(t.url)}" target="_blank" rel="noopener">Open full chart on DexScreener ↗</a></section>
+    <section class="detail-section"><div class="detail-section-title">Live pair chart</div>${chart}<a class="chart-external" href="${safe(t.url)}" target="_blank" rel="noopener">Open external chart ↗</a></section>
     <section class="detail-section"><div class="detail-section-title">Market overview</div><div class="detail-stats">
       <div><span>Price</span><b>${fmt(Number(t.price))}</b></div><div><span>24h change</span><b class="${typeof t.ch24==="number"&&t.ch24<0?"neg":"pos"}">${esc(change)}</b></div>
       <div><span>Liquidity</span><b>${fmt(t.liq)}</b></div><div><span>24h volume</span><b>${fmt(t.vol24)}</b></div>
